@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>GCSE Spanish Trainer</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+
+    body {
+      font-family: Arial, sans-serif;
+      background: #f2f4f8;
+      text-align: center;
+      padding: 20px;
+    }
+
+    .app {
+      max-width: 400px;
+      margin: auto;
+    }
+
+    h1 {
+      color: #333;
+    }
+
+    .card {
+      background: white;
+      padding: 20px;
+      margin-top: 20px;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+
+    .word {
+      font-size: 32px;
+      margin: 20px 0;
+      font-weight: bold;
+    }
+
+    input {
+      padding: 10px;
+      width: 80%;
+      font-size: 16px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+    }
+
+    button {
+      padding: 12px;
+      margin-top: 10px;
+      width: 85%;
+      font-size: 16px;
+      border-radius: 8px;
+      border: none;
+      background: #4CAF50;
+      color: white;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #45a049;
+    }
+
+    .stats {
+      margin-top: 10px;
+      font-size: 18px;
+    }
+
+    .feedback.correct {
+      color: green;
+      font-weight: bold;
+    }
+
+    .feedback.wrong {
+      color: red;
+      font-weight: bold;
+    }
+
+    .leaderboard {
+      background: white;
+      padding: 15px;
+      margin-top: 20px;
+      border-radius: 12px;
+    }
+
+  </style>
+</head>
+<body>
+
+<div class="app">
+  <h1>🇪🇸 Spanish Trainer</h1>
+
+  <input id="name" placeholder="Enter your name">
+
+  <div class="card">
+    <button onclick="startGame()">Start 60s Game</button>
+    <p>⏱ <span id="time">60</span>s</p>
+
+    <div class="word" id="word">Press Start</div>
+
+    <input id="answer" placeholder="Type answer">
+    <button onclick="check()">Check</button>
+
+    <div id="feedback"></div>
+
+    <div class="stats">
+      Score: <span id="score">0</span>
+    </div>
+  </div>
+
+  <div class="leaderboard">
+    <h3>🏆 Leaderboard</h3>
+    <div id="leaderboard"></div>
+  </div>
+</div>
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+
+<script>
+
+// ✅ Firebase config
+const firebaseConfig = {
+  apiKey: "AIzaSyDLXJgIMWAN7SRxwptFEqw-SA5wuJrn9Cc",
+  authDomain: "bgs-spanish-vocab-builder.firebaseapp.com",
+  projectId: "bgs-spanish-vocab-builder",
+  storageBucket: "bgs-spanish-vocab-builder.firebasestorage.app",
+  messagingSenderId: "924219250369",
+  appId: "1:924219250369:web:22384a4e888c43bf5d2640"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
+// vocab (you can expand later)
+const vocab = [
+  { es: "amigo", en: "friend" },
+  { es: "familia", en: "family" },
+  { es: "examen", en: "exam" },
+  { es: "comer", en: "eat" },
+  { es: "beber", en: "drink" }
+];
+
+let current;
+let score = 0;
+let time = 60;
+let timer;
+
+// start
+function startGame() {
+  score = 0;
+  time = 60;
+  document.getElementById("score").textContent = 0;
+  document.getElementById("time").textContent = time;
+  document.getElementById("feedback").textContent = "";
+
+  nextWord();
+
+  timer = setInterval(() => {
+    time--;
+    document.getElementById("time").textContent = time;
+
+    if (time === 0) {
+      clearInterval(timer);
+      saveScore();
+    }
+  }, 1000);
+}
+
+// next word
+function nextWord() {
+  current = vocab[Math.floor(Math.random() * vocab.length)];
+  document.getElementById("word").textContent = current.es;
+}
+
+// check answer
+function check() {
+  const input = document.getElementById("answer").value.toLowerCase();
+  const feedbackDiv = document.getElementById("feedback");
+
+  if (input === current.en) {
+    score++;
+    document.getElementById("score").textContent = score;
+    feedbackDiv.textContent = "✅ Correct!";
+    feedbackDiv.className = "feedback correct";
+  } else {
+    feedbackDiv.textContent = "❌ " + current.en;
+    feedbackDiv.className = "feedback wrong";
+  }
+
+  document.getElementById("answer").value = "";
+  nextWord();
+}
+
+// save score
+function saveScore() {
+  const name = document.getElementById("name").value;
+  if (!name) return;
+
+  db.collection("scores").add({
+    name: name,
+    score: score,
+    time: new Date()
+  });
+}
+
+// leaderboard
+db.collection("scores")
+  .orderBy("score", "desc")
+  .limit(10)
+  .onSnapshot(snapshot => {
+    let html = "";
+    snapshot.forEach(doc => {
+      const data = doc.data();
+      html += `<p>${data.name} - ${data.score}</p>`;
+    });
+    document.getElementById("leaderboard").innerHTML = html;
+  });
+
+</script>
+
+</body>
+</html>
